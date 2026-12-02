@@ -1,0 +1,28 @@
+{# The outline of a new talk, which the speaker may edit before Deckhand writes it: the
+   title, the length, and each part (added, removed, moved). Its buttons answer the
+   interrupt through the outline controller, with { approved, editedArgs }. #}
+<div class="agent-card my-3" data-controller="outline">
+    <div class="card-eyebrow flex items-center gap-1">
+        Outline ·
+        <input data-outline-target="minutes" value="{{ minutes }}" type="number" min="1" max="240" class="outline-field w-12 text-center" aria-label="Minutes"> min
+    </div>
+    <input data-outline-target="title" value="{{ title }}" aria-label="Title" class="outline-field mt-1 w-full font-display text-lg font-extrabold leading-tight">
+    <ol class="mt-3 space-y-1.5 text-sm text-slate-700" data-outline-target="parts">
+        {% for part in parts %}
+            <li class="outline-part flex items-start gap-1.5">
+                <span class="outline-number mt-1.5 text-orange-600"></span>
+                <textarea data-outline-target="part" rows="1" aria-label="Part" class="outline-field flex-1 resize-none" data-action="input->outline#fit">{{ part }}</textarea>
+                <span class="outline-tools flex">
+                    <button type="button" title="Move up" data-action="outline#up">↑</button>
+                    <button type="button" title="Move down" data-action="outline#down">↓</button>
+                    <button type="button" title="Remove" data-action="outline#remove">✕</button>
+                </span>
+            </li>
+        {% endfor %}
+    </ol>
+    <button type="button" class="mt-2 text-xs text-orange-700 hover:text-orange-800" data-action="outline#add">+ Add a part</button>
+    <div class="mt-4 flex gap-2">
+        <button type="button" class="card-button primary" data-action="chat#chose outline#write">Write it</button>
+        <button type="button" class="card-button" data-action="chat#chose outline#decline">Not this</button>
+    </div>
+</div>

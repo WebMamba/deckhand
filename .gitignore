@@ -1,0 +1,36 @@
+
+###> symfony/framework-bundle ###
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/prod/prod.decrypt.private.php
+/public/bundles/
+/var/
+/vendor/
+###< symfony/framework-bundle ###
+
+###> symfony/asset-mapper ###
+/public/assets/
+/assets/vendor/
+###< symfony/asset-mapper ###
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###
+
+###> deckhand ###
+/slidev/node_modules/
+###< deckhand ###
+
+###> deckhand: the speaker's own work, and local leftovers ###
+/slidev/slides.md
+/slidev/themes.json
+/slidev/dist/
+/slidev/.slidev/
+/deckhand-whales-demo.*
+/prototypes/*/node_modules/
+/prototypes/*/slides.md
+/prototypes/*/report.log
+.DS_Store
+###< deckhand ###

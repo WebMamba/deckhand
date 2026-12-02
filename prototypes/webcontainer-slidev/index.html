@@ -1,0 +1,164 @@
+<!doctype html>
+<!-- PROTOTYPE, throw away. Same question as ../vivari-slidev, with WebContainers:
+     can Slidev run in the visitor's tab, and follow the server's writes live? -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE · Slidev in WebContainers</title>
+<style>
+  body { margin: 0; display: grid; grid-template-columns: 1fr 420px; height: 100vh; font: 13px ui-monospace, monospace; background: #0b1020; color: #cbd5e1; }
+  iframe { width: 100%; height: 100%; border: 0; background: #000; }
+  aside { display: flex; flex-direction: column; border-left: 1px solid #334155; }
+  header { padding: 8px; display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid #334155; }
+  button { font: inherit; padding: 4px 8px; }
+  #log { flex: 1; overflow: auto; padding: 8px; white-space: pre-wrap; }
+  #out { height: 30%; overflow: auto; padding: 8px; white-space: pre-wrap; border-top: 1px solid #334155; color: #64748b; font-size: 11px; }
+  .t { color: #fbbf24; }
+</style>
+</head>
+<body>
+<iframe id="preview" title="Slidev"></iframe>
+<aside>
+  <header>
+    <b>PROTOTYPE</b>
+    <button id="edit" disabled>Edit slides.md from the server</button>
+  </header>
+  <div id="log"></div>
+  <div id="out"></div>
+</aside>
+<script type="module">
+import { WebContainer } from '/node_modules/@webcontainer/api/dist/index.js';
+
+const t0 = performance.now();
+const log = (what) => {
+  document.querySelector('#log').innerHTML += `<span class="t">${((performance.now() - t0) / 1000).toFixed(1).padStart(6)} s</span>  ${what}\n`;
+  console.log('[proto]', what);
+  fetch('/report', { method: 'POST', body: `${((performance.now() - t0) / 1000).toFixed(1)} s  ${what}` });
+};
+const out = (chunk) => { const el = document.querySelector('#out'); el.textContent = (el.textContent + chunk).slice(-20000); el.scrollTop = el.scrollHeight; };
+const frame = document.querySelector('#preview');
+window.__proto = { events: [] };
+const mark = (name, extra = {}) => window.__proto.events.push({ name, at: (performance.now() - t0) / 1000, ...extra });
+
+// What the slide on screen says, as the deck's probe (setup/main.ts) reports it.
+let slideText = '';
+window.addEventListener('message', (event) => {
+  if (event.source === frame.contentWindow && event.data?.source === 'proto-probe') slideText = event.data.text;
+});
+async function shown(text, timeout = 180000) {
+  const start = performance.now();
+  while (performance.now() - start < timeout) {
+    if (slideText.includes(text)) return true;
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  return false;
+}
+
+try {
+  log(`crossOriginIsolated: ${self.crossOriginIsolated}`);
+  const wc = await WebContainer.boot();
+  window.wc = wc;
+  log('WebContainer booted'); mark('booted');
+
+  const lock = location.search.includes('lock');
+  const deck = await (await fetch(lock ? '/deck.json?lock' : '/deck.json')).json();
+  await wc.mount(deck);
+  log(`deck mounted (${Object.keys(deck).length} entries)`); mark('mounted');
+
+  const variant = new URLSearchParams(location.search).get('variant');
+  if (variant) {
+    // Bisect: which package.json makes `npm install` stall before resolving anything?
+    const pkg = JSON.parse(deck['package.json'].file.contents);
+    const variants = {
+      'bare-cli': { name: 'v', private: true, devDependencies: { '@slidev/cli': '^53.0.0' } },
+      'theme-only': { name: 'v', private: true, devDependencies: { '@slidev/theme-default': '^0.25.0' } },
+      'deck-pkg': pkg,
+      'deck-no-type': (({ type, ...rest }) => rest)(pkg),
+      'deck-no-scripts': (({ scripts, ...rest }) => rest)(pkg),
+      control: { name: 'unused' },
+    };
+    const dir = `v-${variant}`;
+    await wc.fs.mkdir(dir, { recursive: true });
+    await wc.mount({ 'package.json': { file: { contents: JSON.stringify(variants[variant], null, 2) } } }, { mountPoint: dir });
+    log(`variant ${variant}: ${JSON.stringify(variants[variant])}`);
+    // control: the one that finished before, an explicit package into an empty --prefix.
+    const args = variant === 'control'
+      ? ['install', '@slidev/cli@53', '--prefix', '/tmp/empty', '--no-audit', '--no-fund', '--no-progress', '--loglevel', 'silly']
+      : ['install', '--no-audit', '--no-fund', '--no-progress', '--loglevel', 'silly'];
+    const p = await wc.spawn('npm', args, { cwd: dir });
+    let text = '';
+    p.output.pipeTo(new WritableStream({ write: (c) => { text += c; } }));
+    const code = await Promise.race([p.exit, new Promise((r) => setTimeout(() => r('still running'), 30000))]);
+    const lines = text.replace(/\u001b\[[0-9;]*[A-Za-z]/g, '').split('\n').filter((l) => l.trim());
+    const resolving = lines.some((l) => /idealTree|http fetch|placeDep/.test(l));
+    log(`after 30 s: ${code}, ${lines.length} log lines, resolving: ${resolving}`);
+    log(`last: ${lines.slice(-2).join(' | ').slice(0, 200)}`);
+    window.__verdict = { variant, code, lines: lines.length, resolving };
+    throw new Error('variant only');
+  }
+
+  const cache = await caches.open('proto-wc-node-modules');
+  const saved = location.search.includes('fresh') ? null : await cache.match('/snapshot');
+  if (saved) {
+    const bytes = new Uint8Array(await saved.arrayBuffer());
+    log(`snapshot read from the cache (${(bytes.byteLength / 1e6).toFixed(1)} MB)`); mark('snapshot-read');
+    await wc.mount(bytes, { mountPoint: 'node_modules' });
+    log('node_modules mounted from the snapshot'); mark('restored');
+  } else {
+    log('npm install… (no snapshot yet)');
+    const install = lock
+      ? await wc.spawn('npm', ['ci', '--no-audit', '--no-fund', '--no-progress'], { env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' } })
+      : await wc.spawn('npm', ['install', '--no-audit', '--no-fund', '--no-progress']);
+    log(lock ? 'npm ci, with the lockfile' : 'npm install, no lockfile');
+    install.output.pipeTo(new WritableStream({ write: out }));
+    const code = await install.exit;
+    log(`npm install exited ${code}`); mark('installed', { code });
+    if (code !== 0) throw new Error('npm install failed');
+    const bytes = await wc.export('node_modules', { format: 'binary' });
+    await cache.put('/snapshot', new Response(bytes));
+    log(`snapshot saved (${(bytes.byteLength / 1e6).toFixed(1)} MB)`); mark('snapshotted');
+  }
+
+  const ready = new Promise((resolve) => wc.on('server-ready', (port, url) => resolve([port, url])));
+  const dev = await wc.spawn('npx', ['slidev', 'slides.md', '--port', '3030']);
+  dev.output.pipeTo(new WritableStream({ write: out }));
+  dev.exit.then((c) => log(`slidev exited ${c}`));
+  const [port, url] = await ready;
+  log(`slidev answers on ${port}: ${url}`); mark('server-ready', { url });
+
+  frame.src = url;
+  const title = deck['slides.md'].file.contents.match(/^# (.*)$/m)[1];
+  const first = await shown(title);
+  log(first ? `first slide shown: "${title}"` : 'first slide NOT shown after 180 s'); mark('first-slide', { ok: first });
+
+  // Deckhand's server writes slides.md; the page writes it into the container; Vite reloads.
+  new EventSource('/events').onmessage = async (message) => {
+    const { path, contents, writtenAt } = JSON.parse(message.data);
+    const received = Date.now();
+    await wc.fs.writeFile(path, contents);
+    const marker = contents.match(/^# (.*)$/m)[1];
+    const ok = await shown(marker, 30000);
+    const latency = Date.now() - writtenAt;
+    log(ok ? `edit shown ${latency} ms after the server wrote it (SSE ${received - writtenAt} ms)` : 'edit NOT shown after 30 s');
+    mark('edit', { ok, latency });
+  };
+  const edit = document.querySelector('#edit');
+  edit.disabled = false;
+  edit.onclick = () => fetch(`/edit?marker=${encodeURIComponent('Edited ' + new Date().toLocaleTimeString())}`, { method: 'POST' });
+
+  // Three edits on their own, so a long run measures itself to the end.
+  if (first) {
+    for (let i = 1; i <= 3; i++) {
+      const before = window.__proto.events.filter((e) => e.name === 'edit').length;
+      await fetch(`/edit?marker=${encodeURIComponent('Edit number ' + i)}`, { method: 'POST' });
+      const start = Date.now();
+      while (window.__proto.events.filter((e) => e.name === 'edit').length === before && Date.now() - start < 35000) await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+  log('DONE');
+} catch (error) {
+  log(`FAILED: ${error.message}`); mark('failed', { message: error.message });
+}
+</script>
+</body>
+</html>

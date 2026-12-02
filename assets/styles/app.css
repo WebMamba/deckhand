@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@theme {
+    --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
+    --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+}
+
+/* The chat floats over the slides: light frosted glass, dark text, sunset-orange accent. */
+.drawer {
+    position: fixed; top: 0.75rem; right: 0.75rem; bottom: 0.75rem; width: min(420px, calc(100vw - 1.5rem));
+    display: flex; flex-direction: column; z-index: 20;
+    border-radius: 1.25rem; border: 1px solid rgb(15 23 42 / 0.08);
+    background: rgb(255 255 255 / 0.92); backdrop-filter: blur(18px) saturate(1.4);
+    color: #0f172a;
+    box-shadow: 0 24px 60px rgb(15 23 42 / 0.22);
+    transform: translateX(calc(100% + 1.5rem)); opacity: 0;
+    transition: transform 0.35s cubic-bezier(.2,.8,.2,1), opacity 0.25s;
+    pointer-events: none;
+}
+.drawer[data-open] { transform: none; opacity: 1; pointer-events: auto; }
+
+.pill {
+    position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 20; max-width: min(460px, calc(100vw - 2.5rem));
+    display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.5rem 0.45rem 0.9rem;
+    border-radius: 999px; border: 1px solid rgb(15 23 42 / 0.08);
+    background: rgb(255 255 255 / 0.94); backdrop-filter: blur(14px); color: #0f172a;
+    font-size: 0.875rem; box-shadow: 0 10px 30px rgb(15 23 42 / 0.2);
+    transform: translateY(1rem) scale(0.95); opacity: 0; pointer-events: none;
+    transition: transform 0.3s cubic-bezier(.2,.8,.2,1), opacity 0.2s;
+}
+.pill[data-open] { transform: none; opacity: 1; pointer-events: auto; }
+.pill-dot, .status-dot { width: 0.55rem; height: 0.55rem; border-radius: 999px; background: #34d399; flex: none; }
+.pill[data-busy] .pill-dot, .status-dot[data-busy] { background: #ff8a3d; animation: pulse 1.2s ease-in-out infinite; }
+
+.icon-button { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 0.6rem; color: rgb(71 85 105); transition: background 0.15s; }
+.icon-button:hover { background: rgb(15 23 42 / 0.06); }
+.pin { filter: grayscale(1); opacity: 0.45; font-size: 0.85rem; }
+.pin[data-pinned] { filter: none; opacity: 1; background: rgb(255 138 61 / 0.16); }
+
+.send-button { display: inline-grid; place-items: center; width: 2rem; height: 2rem; flex: none; border-radius: 0.6rem; background: #ff8a3d; color: white; }
+.send-button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.tool-call { display: flex; align-items: center; gap: 0.5rem; margin: 0.25rem 0; font-size: 0.75rem; color: rgb(100 116 139); }
+.tool-dot { width: 0.45rem; height: 0.45rem; border-radius: 999px; background: #ff8a3d; flex: none; }
+
+.agent-card { border-radius: 1rem; border: 1px solid rgb(255 138 61 / 0.45); background: #fff7ed; padding: 1rem; }
+.agent-card.danger { border-color: rgb(239 68 68 / 0.45); background: #fef2f2; }
+.card-eyebrow { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: #c2410c; }
+.card-button { border-radius: 0.75rem; padding: 0.4rem 0.8rem; font-size: 0.875rem; border: 1px solid rgb(15 23 42 / 0.18); background: white; color: #1e293b; }
+.card-button:hover:not(:disabled) { border-color: rgb(255 138 61 / 0.7); }
+.card-button.primary { background: #ff8a3d; border-color: #ff8a3d; color: white; font-weight: 700; }
+.danger .card-button.primary { background: #ef4444; border-color: #ef4444; }
+.card-button:disabled { opacity: 0.45; }
+.card-button[data-chosen] { opacity: 1; outline: 2px solid #fb923c; outline-offset: 2px; }
+
+/* The theme choice: small slides to click; the suggested one is ringed. */
+.theme-choice { border-radius: 0.6rem; padding: 0.25rem; border: 1px solid transparent; text-align: left; transition: border-color .15s; }
+.theme-choice:hover:not(:disabled) { border-color: rgb(15 23 42 / 0.25); }
+.theme-choice[data-recommended] { border-color: rgb(255 138 61 / 0.6); }
+.theme-choice[data-chosen] { border-color: #fb923c; outline: 2px solid #fb923c; outline-offset: 1px; }
+.theme-choice:disabled:not([data-chosen]) { opacity: 0.4; }
+
+/* The outline as a form: fields that read as text until touched. */
+.outline-field { background: transparent; border: 1px solid transparent; border-radius: 0.4rem; padding: 0.1rem 0.3rem; }
+.outline-field:hover:not(:disabled), .outline-field:focus { border-color: rgb(15 23 42 / 0.18); background: white; outline: none; }
+.outline-tools button { width: 1.4rem; height: 1.6rem; color: rgb(100 116 139); font-size: 0.75rem; border-radius: 0.3rem; }
+.outline-tools button:hover:not(:disabled) { color: #0f172a; background: rgb(15 23 42 / 0.06); }
+.outline-part .outline-tools { opacity: 0; transition: opacity .15s; }
+.outline-part:hover .outline-tools, .outline-part:focus-within .outline-tools { opacity: 1; }
+
+.assistant-text p + p { margin-top: 0.5rem; }
+.assistant-text ul { list-style: disc; padding-left: 1.2rem; }
+.assistant-text code { background: rgb(255 138 61 / 0.14); color: #c2410c; padding: 0 0.3em; border-radius: 4px; }
+.streaming-cursor::after { content: '▍'; margin-left: 2px; color: #ff8a3d; animation: pulse 1s steps(2) infinite; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+
+/* Slidev prints the PDF on the server: some seconds. */
+.download[data-busy] { color: #ff8a3d; animation: pulse 1s ease-in-out infinite; cursor: progress; }

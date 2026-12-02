@@ -1,0 +1,9 @@
+{# A confirmation before Deckhand loses work: removing a slide, emptying the deck. #}
+<div class="agent-card my-3 {{ danger ? 'danger' }}">
+    <div class="font-semibold">{{ question }}</div>
+    {% for detail in details %}<p class="mt-1 text-sm text-slate-600">{{ detail }}</p>{% endfor %}
+    <div class="mt-3 flex gap-2">
+        <button type="button" class="card-button primary" data-action="chat#chose ag-ui#resume" data-ag-ui-approved-param="true">{{ confirm }}</button>
+        <button type="button" class="card-button" data-action="chat#chose ag-ui#resume" data-ag-ui-approved-param="false">Keep it</button>
+    </div>
+</div>

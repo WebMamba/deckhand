@@ -1,0 +1,131 @@
+<!doctype html>
+<!-- PROTOTYPE, throw away. Question: can Slidev run in the visitor's tab with Vivari,
+     and follow the server's writes live? Every step is timed in the log on the right. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE · Slidev in Vivari</title>
+<style>
+  body { margin: 0; display: grid; grid-template-columns: 1fr 420px; height: 100vh; font: 13px ui-monospace, monospace; background: #0b1020; color: #cbd5e1; }
+  iframe { width: 100%; height: 100%; border: 0; background: #000; }
+  aside { display: flex; flex-direction: column; border-left: 1px solid #334155; }
+  header { padding: 8px; display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid #334155; }
+  button { font: inherit; padding: 4px 8px; }
+  #log { flex: 1; overflow: auto; padding: 8px; white-space: pre-wrap; }
+  #out { height: 30%; overflow: auto; padding: 8px; white-space: pre-wrap; border-top: 1px solid #334155; color: #64748b; font-size: 11px; }
+  .t { color: #fbbf24; }
+</style>
+</head>
+<body>
+<iframe id="preview" title="Slidev"></iframe>
+<aside>
+  <header>
+    <b>PROTOTYPE</b>
+    <button id="edit" disabled>Edit slides.md from the server</button>
+    <button id="forget">Forget the snapshot</button>
+  </header>
+  <div id="log"></div>
+  <div id="out"></div>
+</aside>
+<script type="module">
+import { Vivari } from '/node_modules/@vivari/core/dist/index.js';
+
+const t0 = performance.now();
+const log = (what) => {
+  document.querySelector('#log').innerHTML += `<span class="t">${((performance.now() - t0) / 1000).toFixed(1).padStart(6)} s</span>  ${what}\n`;
+  console.log('[proto]', what);
+};
+const out = (chunk) => { const el = document.querySelector('#out'); el.textContent = (el.textContent + chunk).slice(-20000); el.scrollTop = el.scrollHeight; };
+const frame = document.querySelector('#preview');
+window.__proto = { events: [] };
+const mark = (name, extra = {}) => window.__proto.events.push({ name, at: (performance.now() - t0) / 1000, ...extra });
+
+/** Resolves once the preview's slide shows `text`. The preview is same-origin, through the Service Worker. */
+async function shown(text, timeout = 180000) {
+  const start = performance.now();
+  while (performance.now() - start < timeout) {
+    try {
+      const page = frame.contentDocument?.querySelector('.slidev-page');
+      if (page && page.innerText.includes(text)) return true;
+    } catch {}
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return false;
+}
+
+const SNAPSHOT = 'proto-slidev-node-modules';
+async function savedSnapshot() {
+  const cache = await caches.open(SNAPSHOT);
+  const res = await cache.match('/snapshot');
+  return res ? new Uint8Array(await res.arrayBuffer()) : null;
+}
+document.querySelector('#forget').onclick = async () => { await caches.delete(SNAPSHOT); location.reload(); };
+
+try {
+  log(`crossOriginIsolated: ${self.crossOriginIsolated}`);
+  const vivari = await Vivari.boot();
+  window.vivari = vivari;
+  log('Vivari booted'); mark('booted');
+
+  const deck = await (await fetch('/deck.json')).json();
+  await vivari.mount(deck, { mountPoint: '/deck' });
+  log(`deck mounted (${Object.keys(deck).length} entries)`); mark('mounted');
+
+  const snapshot = await savedSnapshot();
+  if (snapshot) {
+    const size = (snapshot.byteLength / 1e6).toFixed(1);
+    log(`snapshot read from the cache (${size} MB)`); mark('snapshot-read');
+    const r = await vivari.restore(snapshot, { mountPoint: '/deck/node_modules' });
+    log(`node_modules restored from the snapshot ${JSON.stringify(r)}`); mark('restored');
+  } else {
+    log('npm install… (no snapshot yet)');
+    const install = await vivari.spawn('npm', ['install', '--no-audit', '--no-fund'], { cwd: '/deck' });
+    install.output.pipeTo(new WritableStream({ write: out }));
+    const beat = setInterval(async () => {
+      const n = (await vivari.fs.exists('/deck/node_modules')) ? (await vivari.fs.readdir('/deck/node_modules')).length : 0;
+      log(`  …installing: ${n} entries in node_modules`);
+    }, 10000);
+    const code = await install.exit;
+    clearInterval(beat);
+    log(`npm install exited ${code}`); mark('installed', { code });
+    if (code !== 0) throw new Error('npm install failed');
+    const bytes = await vivari.snapshot('/deck/node_modules');
+    await (await caches.open(SNAPSHOT)).put('/snapshot', new Response(bytes));
+    log(`snapshot saved (${(bytes.byteLength / 1e6).toFixed(1)} MB)`); mark('snapshotted');
+  }
+
+  vivari.attachPreview(frame);
+  // Slidev routes from location.pathname, which is /preview/3030/…: the deck uses
+  // routerMode: hash, so the path no longer matters (--base doubles the prefix in dev).
+  const ready = vivari.once('server-ready');
+  const dev = await vivari.spawn('npx', ['slidev', 'slides.md', '--port', '3030'], { cwd: '/deck' });
+  dev.output.pipeTo(new WritableStream({ write: out }));
+  dev.exit.then((code) => log(`slidev exited ${code}`));
+  const [port, url] = await ready;
+  log(`slidev answers on ${port}: ${url}`); mark('server-ready', { url });
+
+  frame.src = url;
+  const title = deck['slides.md'].file.contents.match(/^# (.*)$/m)[1];
+  const first = await shown(title);
+  log(first ? `first slide shown: "${title}"` : 'first slide NOT shown after 180 s'); mark('first-slide', { ok: first });
+
+  // Deckhand's server writes slides.md; the page writes it into the VM; Vite reloads.
+  new EventSource('/events').onmessage = async (message) => {
+    const { path, contents, writtenAt } = JSON.parse(message.data);
+    const received = Date.now();
+    await vivari.fs.writeFile(`/deck/${path}`, contents);
+    const marker = contents.match(/^# (.*)$/m)[1];
+    const ok = await shown(marker, 30000);
+    const latency = Date.now() - writtenAt;
+    log(ok ? `edit shown ${latency} ms after the server wrote it (SSE ${received - writtenAt} ms)` : 'edit NOT shown after 30 s');
+    mark('edit', { ok, latency });
+  };
+  const edit = document.querySelector('#edit');
+  edit.disabled = false;
+  edit.onclick = () => fetch(`/edit?marker=${encodeURIComponent('Edited ' + new Date().toLocaleTimeString())}`, { method: 'POST' });
+} catch (error) {
+  log(`FAILED: ${error.code ?? ''} ${error.message}`); mark('failed', { message: error.message });
+}
+</script>
+</body>
+</html>

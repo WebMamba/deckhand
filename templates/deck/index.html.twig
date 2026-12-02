@@ -1,0 +1,107 @@
+{% extends 'base.html.twig' %}
+
+{% block body_class %}h-full overflow-hidden bg-[#070f22] text-slate-900{% endblock %}
+
+{% block body %}
+{# The slides take the whole page: Slidev itself, which reloads what Deckhand writes to
+   slides.md. The chat lies on top of them. #}
+<iframe
+    src="{{ slidev_url }}"
+    title="Slides"
+    allow="fullscreen; screen-wake-lock; clipboard-write"
+    data-controller="slidev"
+    class="fixed inset-0 w-full h-full border-0"
+></iframe>
+
+{# chat renders what the agent (assets/agent.js) does; ag-ui attaches the agent here,
+   for the form and the components' buttons. #}
+<div data-controller="chat ag-ui">
+    {# Open: the conversation. #}
+    <aside data-chat-target="drawer" class="drawer">
+        <header class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-200">
+            <div class="flex items-center gap-2">
+                <span class="font-display text-lg font-extrabold tracking-tight">🎤 Deckhand</span>
+                <span class="status-dot" data-chat-target="status"></span>
+            </div>
+            <div class="flex items-center gap-1">
+                <button type="button" class="icon-button download" data-controller="download" data-download-url-value="{{ path('deck_download') }}" data-action="download#download" title="Download the slides (PDF)">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
+                </button>
+                <button type="button" class="icon-button pin" data-chat-target="pin" data-action="chat#togglePin" title="Stay on this slide while Deckhand writes">📌</button>
+                <button type="button" class="icon-button" data-action="chat#toggle" title="Hide (⌘K)">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" d="M9 6l6 6-6 6"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <div data-chat-target="messages" class="flex-1 min-h-0 overflow-y-auto px-4 py-4 space-y-4">
+            {% if new_talk %}
+                {# An empty deck: Deckhand opens the conversation, then asks the rest in cards. #}
+                <div data-chat-target="placeholder" class="border-l-2 border-orange-400/70 pl-3 text-sm space-y-3">
+                    <p class="text-base font-semibold text-slate-900">👋 What do you want to talk about?</p>
+                    <p class="text-slate-500">Tell me the subject. I'll ask a few questions about your audience and timing, let you pick a look, and show you a plan you can edit before I write the slides.</p>
+                </div>
+            {% else %}
+                <div data-chat-target="placeholder" class="text-sm text-slate-600 space-y-3 py-6">
+                    <p>Tell me what to change: a slide, the look, the whole talk.</p>
+                    <p class="text-slate-500">Edit <code>slidev/slides.md</code> in your IDE whenever you like — I'll see it.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <form data-action="submit->chat#answer submit->ag-ui#send" class="border-t border-slate-200 p-3">
+            <div class="flex items-end gap-2 rounded-xl border border-slate-300 bg-white p-1.5 focus-within:border-orange-400 transition">
+                <textarea
+                    data-chat-target="input"
+                    data-ag-ui-target="input"
+                    data-action="keydown.enter->chat#maybeSend"
+                    rows="2"
+                    placeholder="A talk on Symfony Messenger, 20 minutes…"
+                    class="flex-1 resize-none bg-transparent px-2 py-1.5 text-sm placeholder-slate-400 focus:outline-none"
+                    required
+                ></textarea>
+                <button type="submit" data-chat-target="submit" title="Send" class="send-button">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+            </div>
+            <p class="mt-2 text-[10px] text-slate-500 text-center">⌘K to hide · Symfony AI + AG-UI</p>
+        </form>
+
+        {# Server-rendered components with no slot in the transcript land here. #}
+        <div data-controller="ag-ui-activities"></div>
+
+        <template data-chat-target="userTemplate">
+            <div class="flex justify-end">
+                <div class="max-w-[85%] rounded-2xl rounded-br-sm bg-orange-500/90 px-3 py-2 text-sm text-white whitespace-pre-wrap" data-role="text"></div>
+            </div>
+        </template>
+
+        <template data-chat-target="assistantTemplate">
+            <div class="border-l-2 border-orange-400/70 pl-3">
+                {# Text, reasoning, tool calls and components land here in the order their
+                   AG-UI events arrive. #}
+                <div class="text-sm leading-relaxed" data-role="body"></div>
+            </div>
+        </template>
+
+        <template data-chat-target="reasoningTemplate">
+            <details class="my-2 text-xs text-slate-500">
+                <summary class="cursor-pointer select-none animate-pulse" data-role="summary">💭 Thinking…</summary>
+                <div class="mt-1 pl-3 border-l-2 border-slate-200 whitespace-pre-wrap" data-role="body"></div>
+            </details>
+        </template>
+    </aside>
+
+    {# Collapsed: what Deckhand is doing right now. #}
+    <div data-chat-target="pill" class="pill">
+        <button type="button" data-action="chat#toggle" class="flex items-center gap-2 min-w-0" title="Open (⌘K)">
+            <span class="pill-dot"></span>
+            <span data-chat-target="pillText" class="truncate">⌘K Deckhand</span>
+        </button>
+        <button type="button" class="icon-button download" data-controller="download" data-download-url-value="{{ path('deck_download') }}" data-action="download#download" title="Download the slides (PDF)">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
+        </button>
+        <button type="button" class="icon-button pin" data-chat-target="pin" data-action="chat#togglePin" title="Stay on this slide while Deckhand writes">📌</button>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{
+    "controllers": {
+        "@webmamba/ag-ui-bundle": {
+            "activities": {
+                "enabled": true,
+                "fetch": "eager"
+            }
+        }
+    },
+    "entrypoints": []
+}

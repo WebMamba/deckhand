@@ -1,0 +1,23 @@
+{# The theme Deckhand just designed: a slide in miniature, with its fonts and colours, and
+   the swatches. The speaker keeps it (applied, and saved for their next decks) or asks to
+   adjust it: its buttons answer the interrupt (ag-ui#resume). #}
+{% set fonts = [theme.headingFont, theme.bodyFont]|map(f => 'family=' ~ f|replace({' ': '+'})|url_encode|replace({'%2B': '+'}))|join('&') %}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?{{ fonts }}&display=swap">
+<div class="agent-card my-3">
+    <div class="card-eyebrow">🎨 Theme · {{ theme.name }}</div>
+    <div class="mt-2 aspect-video rounded-lg overflow-hidden border border-slate-200 p-4 flex flex-col justify-center"
+         style="background: radial-gradient(ellipse at 70% 125%, {{ theme.glow ?? theme.accent }}55 0%, {{ theme.background }} 60%); color: {{ theme.text }}; font-family: '{{ theme.bodyFont }}', sans-serif;">
+        <div style="font-family: '{{ theme.headingFont }}', sans-serif; font-weight: 800; font-size: 1.35rem; line-height: 1.1;">Your talk, <span style="color: {{ theme.accent }}">in your colours</span></div>
+        <div class="mt-2 text-xs" style="color: {{ theme.muted }}">{{ theme.headingFont }} · {{ theme.bodyFont }}</div>
+    </div>
+    <div class="mt-3 flex items-center gap-2 text-[11px] text-slate-600">
+        {% for role, color in {background: theme.background, text: theme.text, muted: theme.muted, accent: theme.accent} %}
+            <span class="flex items-center gap-1"><span class="inline-block w-4 h-4 rounded-full border border-slate-300" style="background: {{ color }}"></span>{{ role }}</span>
+        {% endfor %}
+    </div>
+    <div class="mt-2 text-[11px] text-slate-500">Contrast {{ contrast }}:1 · kept themes are saved for your next decks</div>
+    <div class="mt-3 flex gap-2">
+        <button type="button" class="card-button primary" data-action="chat#chose ag-ui#resume" data-ag-ui-approved-param="true">Keep it</button>
+        <button type="button" class="card-button" data-action="chat#chose ag-ui#resume" data-ag-ui-approved-param="false">Adjust</button>
+    </div>
+</div>

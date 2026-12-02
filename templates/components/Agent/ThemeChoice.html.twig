@@ -1,0 +1,32 @@
+{# Every look the deck can take, as a small slide in its colours and fonts: the one the
+   speaker clicks answers the interrupt with its name (ag-ui#resume). #}
+{% set fonts = [] %}
+{% for look in looks %}{% for font in [look.theme.headingFont, look.theme.bodyFont] %}{% if font not in fonts %}{% set fonts = fonts|merge([font]) %}{% endif %}{% endfor %}{% endfor %}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?{{ fonts|map(f => 'family=' ~ f|replace({' ': '+'})|url_encode|replace({'%2B': '+'}))|join('&') }}&display=swap">
+<div class="agent-card my-3">
+    <div class="card-eyebrow">🎨 Pick a look</div>
+    <div class="mt-3 grid grid-cols-2 gap-2">
+        {% for name, look in looks %}
+            {% set theme = look.theme %}
+            <button type="button" class="theme-choice" data-action="chat#chose ag-ui#resume" data-ag-ui-theme-param="{{ name }}" {{ name == recommended ? 'data-recommended' }} title="{{ look.about }}">
+                <span class="block aspect-video rounded-md overflow-hidden border border-slate-200 p-2 text-left"
+                      style="background: radial-gradient(ellipse at 70% 125%, {{ theme.glow ?? theme.accent }}55 0%, {{ theme.background }} 65%); color: {{ theme.text }}; font-family: '{{ theme.bodyFont }}', sans-serif;">
+                    <span class="block" style="font-family: '{{ theme.headingFont }}', sans-serif; font-weight: 800; font-size: .8rem; line-height: 1.1;">Your talk</span>
+                    <span class="block mt-1" style="font-size: .55rem; color: {{ theme.muted }}">One idea per slide</span>
+                    <span class="block mt-1.5 h-1 w-6 rounded-full" style="background: {{ theme.accent }}"></span>
+                </span>
+                <span class="mt-1 flex items-center justify-between text-[11px] text-slate-600">
+                    <span>{{ name }}</span>
+                    {% if name == recommended %}<span class="text-orange-700">suggested</span>{% endif %}
+                </span>
+            </button>
+        {% endfor %}
+        <button type="button" class="theme-choice" data-action="chat#chose ag-ui#resume" data-ag-ui-theme-param="own" title="Answer a few questions, and Deckhand designs it">
+            <span class="flex aspect-video flex-col items-center justify-center rounded-md border border-dashed border-orange-400/70 text-center text-orange-700">
+                <span class="text-lg">✨</span>
+                <span class="mt-1 text-[11px] font-semibold">My own theme</span>
+            </span>
+            <span class="mt-1 block text-[11px] text-slate-600">a few questions</span>
+        </button>
+    </div>
+</div>

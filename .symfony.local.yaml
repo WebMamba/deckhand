@@ -1,0 +1,7 @@
+# `symfony serve` starts Slidev too: it serves slidev/slides.md on port 3031, and reloads
+# the slides whenever Deckhand (or the speaker's IDE) writes the file.
+workers:
+    slidev:
+        cmd: ['npm', '--prefix', 'slidev', 'run', 'dev']
+    tailwind:
+        cmd: ['symfony', 'console', 'tailwind:build', '--watch']

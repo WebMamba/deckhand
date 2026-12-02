@@ -1,0 +1,13 @@
+{# A question about the talk. A suggestion answers it with its param (ag-ui#resume); a free
+   answer is typed in the chat field, which answers the question waiting (chat#answer). #}
+<div class="agent-card my-3">
+    <div class="font-semibold">{{ question }}</div>
+    {% if suggestions %}
+        <div class="mt-3 flex flex-wrap gap-2">
+            {% for suggestion in suggestions %}
+                <button type="button" class="card-button" data-action="chat#chose ag-ui#resume" data-ag-ui-answer-param="{{ suggestion }}">{{ suggestion }}</button>
+            {% endfor %}
+        </div>
+    {% endif %}
+    <p class="mt-3 text-xs text-slate-500" data-role="answer">{{ suggestions ? 'Or answer in your own words below.' : 'Answer below.' }}</p>
+</div>

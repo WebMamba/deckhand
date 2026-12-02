@@ -1,0 +1,178 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Caveat:wght@400..700&display=swap');
+
+/* "night", the default: deep night blue, light text, sunset-orange accent. */
+:root {
+  --night: #0b1730;
+  --deep: #070f22;
+  --ink: #e9eef6;
+  --pencil: #8ea3bf;
+  --accent: #ff8a3d;
+  --accent-ink: #ffb98a;
+  --accent-soft: rgba(255, 138, 61, 0.14);
+  --line: rgba(233, 238, 246, 0.24);
+  --code-bg: #071022;
+  --f-head: 'Bricolage Grotesque', 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --f-hand: 'Caveat', 'Comic Sans MS', cursive;
+  /* hand-drawn box outline */
+  --sketch-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+
+  /* legacy names still used by inline styles */
+  --orange: var(--accent);
+  --orange-soft: var(--accent-soft);
+  --muted: var(--pencil);
+  --slidev-theme-primary: var(--accent);
+
+  --deck-bg: radial-gradient(ellipse at 70% 125%, #1a3560 0%, var(--night) 55%, var(--deep) 100%);
+}
+
+.slidev-layout {
+  color: var(--ink);
+  background: var(--deck-bg);
+  padding: 3rem 4rem 3.75rem;
+}
+
+.slidev-layout h1 {
+  font-family: var(--f-head);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-size: 2.4rem;
+  line-height: 1.15;
+  margin-bottom: 1.5rem;
+  text-wrap: balance;
+}
+.slidev-layout h1 + p { opacity: 1; }
+.slidev-layout h2 { font-family: var(--f-head); font-weight: 700; color: var(--accent); }
+.slidev-layout h3 { font-family: var(--f-head); font-weight: 700; }
+
+.slidev-layout strong,
+.slidev-layout b { color: var(--accent); font-weight: 700; }
+
+.slidev-layout a { color: var(--accent); border-bottom: 1px dashed var(--accent); }
+
+.slidev-layout code:not(pre code) {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+.slidev-layout pre.slidev-code,
+.slidev-code-wrapper pre {
+  background: var(--code-bg) !important;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+.slidev-code-wrapper { --slidev-code-background: var(--code-bg); }
+
+.slidev-layout ul li::marker { color: var(--accent); }
+
+/* ------- helpers ------- */
+.muted { color: var(--pencil); }
+.accent { color: var(--accent); }
+.big { font-size: 1.6rem; line-height: 1.4; }
+.huge { font-family: var(--f-head); font-size: 3.2rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+
+/* Handwritten note, as if scribbled in the margin */
+.hand { font-family: var(--f-hand); font-weight: 600; color: var(--accent); line-height: 1.1; }
+
+/* Hand-drawn underline */
+.ul {
+  white-space: nowrap;
+  color: var(--accent);
+  padding-bottom: 0.12em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M3 8 C40 3 90 10 130 6 S185 4 197 7' fill='none' stroke='%23ff8a3d' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") bottom / 100% 0.35em no-repeat;
+}
+
+.card {
+  border: 1.5px solid var(--line);
+  border-radius: var(--sketch-radius);
+  padding: 1rem 1.25rem;
+  background: rgba(255, 255, 255, 0.03);
+}
+.card.hl {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pill {
+  display: inline-block;
+  font-family: var(--slidev-code-font-family, monospace);
+  font-size: 0.72rem;
+  padding: 0.2rem 0.65rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--sketch-radius);
+  margin: 0.2rem;
+}
+.pill:first-child { border-color: var(--accent); color: var(--accent); }
+
+/* Fake chat used in the intro */
+.chat { display: flex; flex-direction: column; gap: 0.75rem; max-width: 640px; margin: 0 auto; }
+.chat .u { align-self: flex-end; background: var(--accent); color: var(--deep); font-weight: 700; padding: 0.5rem 0.9rem; border-radius: 14px 14px 2px 14px; }
+.chat .a { align-self: flex-start; background: rgba(255, 255, 255, 0.07); border: 1px solid var(--line); padding: 0.75rem 1rem; border-radius: 14px 14px 14px 2px; font-size: 0.8rem; line-height: 1.45; }
+
+.mermaid { display: flex; justify-content: center; }
+
+/* QR codes stay dark-on-light so phones can scan them */
+.slidev-layout img[alt='QR code'] { border-radius: 10px; }
+
+/* ------- Deck themes -------
+   set_deck_theme writes `themeConfig.deck` in the headmatter; global-top.vue puts it on
+   <html data-deck-theme>. Each theme only swaps the palette and the fonts: the layouts
+   (cover, section…) draw with these variables. "night" is the default above. */
+
+html[data-deck-theme='paper'] {
+  --night: #f6f1e7; --deep: #ece3d1;
+  --ink: #1d2a44; --pencil: #5d6b84;
+  --accent: #d9472b; --accent-ink: #a8331c; --accent-soft: rgba(217, 71, 43, 0.12);
+  --line: rgba(29, 42, 68, 0.28);
+  --deck-bg: radial-gradient(ellipse at 30% 0%, #fffaf0 0%, var(--night) 60%, var(--deep) 100%);
+}
+
+html[data-deck-theme='dawn'] {
+  --night: #3a2457; --deep: #1f1633;
+  --ink: #fff4ea; --pencil: #e3c3d3;
+  --accent: #ffc857; --accent-ink: #ffe0a3; --accent-soft: rgba(255, 200, 87, 0.16);
+  --line: rgba(255, 244, 234, 0.28);
+  --deck-bg: radial-gradient(ellipse at 70% 130%, #ff9472 0%, #b2477a 35%, var(--night) 70%, var(--deep) 100%);
+}
+
+html[data-deck-theme='terminal'] {
+  --night: #070b08; --deep: #020403;
+  --ink: #d6f5d2; --pencil: #6f9a6c;
+  --accent: #3cff8f; --accent-ink: #9dffc6; --accent-soft: rgba(60, 255, 143, 0.12);
+  --line: rgba(214, 245, 210, 0.22);
+  --f-head: 'JetBrains Mono', ui-monospace, monospace;
+  --f-hand: 'JetBrains Mono', ui-monospace, monospace;
+  --deck-bg:
+    repeating-linear-gradient(0deg, rgba(60, 255, 143, 0.035) 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at 50% 50%, #0d1a10 0%, var(--night) 70%, var(--deep) 100%);
+}
+
+html[data-deck-theme='minimal'] {
+  --night: #ffffff; --deep: #f3f4f6;
+  --ink: #111827; --pencil: #6b7280;
+  --accent: #2563eb; --accent-ink: #1d4ed8; --accent-soft: rgba(37, 99, 235, 0.1);
+  --line: rgba(17, 24, 39, 0.18);
+  --f-hand: 'Bricolage Grotesque', system-ui, sans-serif;
+  --deck-bg: #ffffff;
+}
+
+/* The speaker's own theme: global-top.vue sets --night, --ink, --pencil, --accent, --glow
+   and the fonts on <html> from the headmatter; everything else derives from them. */
+html[data-deck-theme='custom'] {
+  --deep: color-mix(in srgb, var(--night) 80%, black);
+  --glow: color-mix(in srgb, var(--accent) 22%, var(--night));
+  --accent-ink: color-mix(in srgb, var(--accent) 70%, var(--ink));
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --line: color-mix(in srgb, var(--ink) 26%, transparent);
+  --code-bg: color-mix(in srgb, var(--night) 20%, #0b1020);
+  --f-hand: var(--f-head);
+  --deck-stars: linear-gradient(transparent, transparent);
+  --deck-bg: var(--deck-stars), radial-gradient(ellipse at 70% 125%, var(--glow) 0%, var(--night) 55%, var(--deep) 100%);
+}
+html[data-deck-theme='custom'][data-deck-stars] { --deck-stars: url('/stars.svg') center / cover no-repeat; }
+html[data-deck-theme='custom'] .slidev-layout { font-family: var(--f-body, inherit); }
